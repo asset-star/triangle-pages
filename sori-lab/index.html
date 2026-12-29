@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="한국인을 위한 발음 중심 영어 학습 서비스 SORI의 MVP 기획과 인터랙티브 데모">
+  <title>SORI — 소리를 읽고, 문장으로 말하다</title>
+  <style>
+    :root {
+      --paper: #f6f5f0;
+      --ink: #202522;
+      --muted: #6e756f;
+      --line: #d9ddd5;
+      --green: #d8f36a;
+      --green-dark: #26311c;
+      --coral: #ef745b;
+      --lavender: #ded9f3;
+      --blue: #bdd8f3;
+      --white: #fffefa;
+      --shadow: 0 22px 60px rgba(33, 40, 34, .10);
+      --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(246,245,240,.88); backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(217,221,213,.8);
+    }
+    .nav { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 850; letter-spacing: -.04em; }
+    .mark { display: grid; place-items: center; width: 30px; height: 30px; color: var(--green-dark); background: var(--green); border-radius: 10px; font-size: 17px; }
+    .nav-links { display: flex; align-items: center; gap: 28px; font-size: 13px; font-weight: 650; color: #535b54; }
+    .nav-cta, .button-dark, .button-light, .button-ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 46px; border: 0; border-radius: 999px; padding: 0 20px; font-weight: 750; cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .nav-cta, .button-dark { background: var(--ink); color: white; }
+    .nav-cta { min-height: 40px; padding: 0 16px; font-size: 12px; }
+    .button-light { background: var(--green); color: var(--green-dark); }
+    .button-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    .nav-cta:hover, .button-dark:hover, .button-light:hover, .button-ghost:hover { transform: translateY(-2px); }
+    .hero { padding: 70px 0 74px; display: grid; grid-template-columns: 1.03fr .97fr; gap: 60px; align-items: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #526048; font-size: 11px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 20px; height: 2px; background: var(--coral); }
+    h1 { max-width: 600px; margin: 20px 0 17px; font-size: clamp(42px, 6vw, 70px); line-height: 1.06; letter-spacing: -.075em; font-weight: 850; }
+    h1 em { color: #819630; font-style: normal; }
+    .hero-copy { max-width: 495px; margin: 0; color: #616960; font-size: 16px; line-height: 1.85; }
+    .hero-actions { display: flex; align-items: center; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .tiny-note { display: flex; align-items: center; gap: 8px; margin-top: 22px; color: #7b817b; font-size: 11px; }
+    .tiny-note span { width: 7px; height: 7px; border-radius: 50%; background: var(--coral); }
+    .hero-art {
+      position: relative; min-height: 430px; padding: 30px; overflow: hidden; border-radius: 30px;
+      background: var(--green); box-shadow: var(--shadow);
+    }
+    .hero-art::before { content: ""; position: absolute; width: 320px; height: 320px; border: 1px solid rgba(35,47,23,.16); border-radius: 50%; top: -105px; right: -66px; }
+    .hero-art::after { content: ""; position: absolute; width: 226px; height: 226px; border: 1px solid rgba(35,47,23,.16); border-radius: 50%; top: -58px; right: -18px; }
+    .art-top { position: relative; z-index: 1; display: flex; justify-content: space-between; color: #344124; font-size: 10px; letter-spacing: .14em; font-weight: 850; }
+    .art-card { position: relative; z-index: 1; margin: 48px 0 0 11px; }
+    .art-kicker { color: #596643; font-size: 12px; font-weight: 750; }
+    .phoneme { display: flex; align-items: baseline; gap: 14px; margin: 6px 0 3px; font-size: 108px; line-height: .95; letter-spacing: -.09em; font-weight: 780; }
+    .phoneme small { color: #596643; font-size: 16px; letter-spacing: 0; font-weight: 650; }
+    .sound-wave { width: 100%; height: 66px; margin: 8px 0 0; }
+    .sound-wave path { fill: none; stroke: #42502c; stroke-width: 2.5; stroke-linecap: round; }
+    .hero-word-row { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+    .word-pill { padding: 8px 14px; border: 1px solid rgba(38,49,28,.22); border-radius: 999px; color: #354027; font-size: 13px; font-weight: 700; }
+    .word-pill.active { background: var(--ink); color: white; border-color: var(--ink); }
+    .hero-sticker { position: absolute; z-index: 2; right: 24px; bottom: 27px; width: 112px; height: 112px; display: grid; place-items: center; border-radius: 50%; background: var(--coral); color: #fff8ed; transform: rotate(9deg); text-align: center; font-size: 11px; line-height: 1.35; font-weight: 850; letter-spacing: .03em; }
+    .hero-sticker strong { display: block; font-size: 20px; letter-spacing: -.04em; }
+    section { padding: 70px 0; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 28px; margin-bottom: 30px; }
+    .section-head h2 { margin: 12px 0 0; font-size: clamp(28px, 4vw, 42px); line-height: 1.15; letter-spacing: -.06em; }
+    .section-head p { max-width: 400px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .step-card { min-height: 220px; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(255,254,250,.72); }
+    .step-no { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--lavender); color: #4e4772; font-size: 11px; font-weight: 850; }
+    .step-card:nth-child(2) .step-no { background: var(--blue); color: #25465e; }
+    .step-card:nth-child(3) .step-no { background: var(--green); color: var(--green-dark); }
+    .step-card h3 { margin: 26px 0 8px; font-size: 20px; letter-spacing: -.04em; }
+    .step-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+    .practice-section { background: #252b27; color: white; }
+    .practice-section .eyebrow { color: #c7d58d; }
+    .practice-section .section-head p { color: #b7beb8; }
+    .practice-layout { display: grid; grid-template-columns: 1.06fr .94fr; gap: 18px; align-items: stretch; }
+    .lesson-card { padding: 26px; border-radius: 26px; background: var(--white); color: var(--ink); }
+    .lesson-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 19px; border-bottom: 1px solid #e8e9e3; }
+    .lesson-tag { display: flex; align-items: center; gap: 8px; color: #70766e; font-size: 11px; font-weight: 750; }
+    .lesson-tag b { padding: 6px 9px; border-radius: 8px; color: #4d5c2a; background: #edf3d2; font-size: 10px; letter-spacing: .04em; }
+    .lesson-number { color: #8a9188; font-size: 11px; font-weight: 750; }
+    .lesson-title { margin: 23px 0 4px; font-size: 12px; color: #778075; font-weight: 750; }
+    .phrase { display: flex; gap: 9px; align-items: baseline; margin: 2px 0 0; font-size: clamp(34px, 5vw, 49px); letter-spacing: -.06em; font-weight: 800; }
+    .phrase .linked { color: #79932b; border-bottom: 3px solid var(--green); }
+    .ipa { color: #737970; font-size: 17px; font-family: Georgia, serif; letter-spacing: .02em; }
+    .ipa strong { color: var(--coral); font-weight: 700; }
+    .listen-row { display: flex; gap: 9px; margin: 24px 0 20px; flex-wrap: wrap; }
+    .listen { min-height: 42px; padding: 0 14px; border: 1px solid #dce0d8; border-radius: 12px; background: white; color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 750; }
+    .listen.primary { background: var(--ink); color: white; border-color: var(--ink); }
+    .listen:hover { border-color: #91a24c; }
+    .breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .break-chip { padding: 11px 12px; border-radius: 12px; background: #f1f2ec; }
+    .break-chip strong { display: block; font-size: 13px; }
+    .break-chip span { color: #777e73; font-size: 10px; }
+    .record-card { padding: 26px; border: 1px solid #414944; border-radius: 26px; background: #303833; }
+    .record-card h3 { margin: 0; font-size: 20px; letter-spacing: -.04em; }
+    .record-card > p { margin: 8px 0 22px; color: #b5beb6; font-size: 12px; line-height: 1.65; }
+    .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .compare-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 49px; padding: 0 13px; border: 1px solid #515d55; border-radius: 13px; background: #252b27; color: white; cursor: pointer; font-size: 11px; font-weight: 750; }
+    .compare-btn span { color: #c9d889; }
+    .record-action { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+    .record-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 17px; border: 0; border-radius: 999px; background: var(--coral); color: white; cursor: pointer; font-size: 12px; font-weight: 800; }
+    .record-btn.recording { background: #ca4f3b; }
+    .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+    .record-state { color: #b5beb6; font-size: 11px; }
+    .record-hint { min-height: 31px; margin-top: 13px; color: #c9d889; font-size: 11px; }
+    .privacy-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; padding-top: 14px; border-top: 1px solid #454f48; color: #aab3aa; font-size: 10px; line-height: 1.55; }
+    .privacy-note svg { flex: 0 0 auto; margin-top: 1px; }
+    .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .plan-card { padding: 26px; border: 1px solid var(--line); border-radius: 24px; background: var(--white); }
+    .plan-card.dark { background: var(--lavender); border-color: var(--lavender); }
+    .plan-label { color: #7d866a; font-size: 10px; font-weight: 850; letter-spacing: .15em; }
+    .plan-card h3 { margin: 12px 0 16px; font-size: 23px; letter-spacing: -.05em; }
+    .plan-list { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+    .plan-list li { display: flex; gap: 10px; color: #4f574e; font-size: 12px; line-height: 1.65; }
+    .check { display: grid; place-items: center; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: var(--green-dark); font-size: 11px; font-weight: 900; }
+    .nope { display: grid; place-items: center; flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: #eceaf5; color: #655e89; font-size: 11px; font-weight: 900; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    .metric { padding: 18px; border-radius: 18px; background: #e9ebe3; }
+    .metric b { display: block; margin-bottom: 5px; font-size: 16px; letter-spacing: -.04em; }
+    .metric span { display: block; color: #677067; font-size: 10px; line-height: 1.6; }
+    .principle-banner { margin-top: 20px; padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-radius: 20px; background: var(--green); }
+    .principle-banner strong { font-size: 15px; letter-spacing: -.03em; }
+    .principle-banner p { margin: 4px 0 0; color: #4f5b35; font-size: 11px; }
+    .principle-banner .tag { flex: 0 0 auto; padding: 8px 11px; border: 1px solid rgba(40,52,28,.24); border-radius: 999px; color: #3a4824; font-size: 10px; font-weight: 800; }
+    footer { padding: 26px 0 36px; border-top: 1px solid var(--line); color: #747b73; font-size: 11px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .footer-inner strong { color: var(--ink); }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; gap: 34px; padding: 50px 0 54px; }
+      .hero-art { min-height: 370px; }
+      .practice-layout { grid-template-columns: 1fr; }
+      .section-head { display: block; }
+      .section-head p { margin-top: 12px; }
+    }
+    @media (max-width: 600px) {
+      .shell { width: min(100% - 32px, 1120px); }
+      .nav { height: 62px; }
+      .nav-links { display: none; }
+      .hero { padding-top: 42px; }
+      .hero-copy { font-size: 14px; }
+      .hero-art { min-height: 340px; padding: 22px; }
+      .phoneme { font-size: 92px; }
+      .hero-sticker { width: 94px; height: 94px; right: 18px; bottom: 20px; }
+      section { padding: 54px 0; }
+      .steps, .plan-grid { grid-template-columns: 1fr; }
+      .step-card { min-height: 180px; }
+      .step-card h3 { margin-top: 19px; }
+      .lesson-card, .record-card, .plan-card { padding: 20px; }
+      .phrase { gap: 6px; font-size: 38px; }
+      .ipa { font-size: 14px; }
+      .metric-row { grid-template-columns: 1fr; }
+      .metric { padding: 14px 16px; }
+      .principle-banner { align-items: flex-start; flex-direction: column; }
+      .footer-inner { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav shell" aria-label="주요 메뉴">
+      <a class="wordmark" href="#top" aria-label="SORI 홈"><span class="mark">ˈ</span> SORI<span style="color:#819630">·</span>LAB</a>
+      <div class="nav-links"><a href="#method">학습 흐름</a><a href="#practice">인터랙티브 데모</a><a href="#plan">MVP 기획</a></div>
+      <a class="nav-cta" href="#practice">데모 해보기 <span aria-hidden="true">↘</span></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="shell hero">
+      <div>
+        <div class="eyebrow">Pronunciation-first English</div>
+        <h1>영어 소리를<br><em>알아듣고,</em><br>내 목소리로.</h1>
+        <p class="hero-copy">철자 암기보다 먼저, 소리의 차이를 귀로 구분하고 입으로 따라 해요. IPA에서 단어, 문장 속 연결 발음까지 한 번에 이어지는 한국인 맞춤 발음 훈련.</p>
+        <div class="hero-actions"><a class="button-dark" href="#practice">한 문장 연습하기 <span aria-hidden="true">↘</span></a><a class="button-ghost" href="#plan">MVP 기획 보기</a></div>
+        <div class="tiny-note"><span></span> 첫 버전 기준: General American · 피드백은 연습을 돕는 힌트</div>
+      </div>
+      <div class="hero-art" aria-label="IPA 소리와 단어 연결을 보여주는 시각 카드">
+        <div class="art-top"><span>SOUND STUDY / 01</span><span>US ENGLISH</span></div>
+        <div class="art-card">
+          <div class="art-kicker">오늘의 소리 · 무성 치 마찰음</div>
+          <div class="phoneme">/θ/ <small>TH</small></div>
+          <svg class="sound-wave" viewBox="0 0 420 70" role="img" aria-label="부드럽게 이어지는 음파 그래픽"><path d="M2 36h22l9-5 9 10 13-27 15 48 14-38 11 18 12-9h25l10-6 10 13 13-31 14 49 14-32 10 18 12-11h24l8-4 11 9 14-22 13 36 13-25 10 14 12-8h31"/></svg>
+          <div class="hero-word-row"><span class="word-pill active">think</span><span class="word-pill">three</span><span class="word-pill">through</span></div>
+        </div>
+        <div class="hero-sticker"><div><strong>IPA</strong>소리의<br>지도부터</div></div>
+      </div>
+    </div>
+
+    <section id="method">
+      <div class="shell">
+        <div class="section-head"><div><div class="eyebrow">One sound, one clear loop</div><h2>소리를 배우는 순서부터<br>다르게 설계했어요.</h2></div><p>낯선 기호를 외우는 수업이 아니라, 기호와 실제 소리를 묶고 문장 속에서 다시 듣고 말하는 짧은 반복 루프입니다.</p></div>
+        <div class="steps">
+          <article class="step-card"><span class="step-no">01</span><h3>차이를 먼저 듣기</h3><p>IPA 한 쌍을 원어민 기준 소리와 연결해요. 예: /θ/와 /s/를 각각 듣고, 같은 소리인지 다른 소리인지 골라봅니다.</p></article>
+          <article class="step-card"><span class="step-no">02</span><h3>단어에서 문장으로</h3><p>think → think it → 문장으로 확장해요. 미국식 연음·약화·플랩이 철자와 어떻게 달라지는지 눈과 귀로 확인합니다.</p></article>
+          <article class="step-card"><span class="step-no">03</span><h3>나란히 듣고 비교</h3><p>목표 음성을 듣고 직접 녹음해 A/B로 비교해요. 점수 대신 다음 시도에 쓸 관찰 포인트를 제공합니다.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="practice-section" id="practice">
+      <div class="shell">
+        <div class="section-head"><div><div class="eyebrow">Try the prototype</div><h2>한 문장으로 감 잡기.</h2></div><p>소리를 먼저 듣고, IPA와 연결 위치를 본 다음, 내 목소리를 녹음해 번갈아 들어보세요.</p></div>
+        <div class="practice-layout">
+          <article class="lesson-card">
+            <div class="lesson-top"><div class="lesson-tag"><b>연결 발음</b> 미국식 / 문장 리듬</div><span class="lesson-number">LESSON 04 · 2분</span></div>
+            <div class="lesson-title">오늘의 문장</div>
+            <div class="phrase" aria-label="Take it easy"><span>take</span><span class="linked">it</span><span>easy</span></div>
+            <div class="ipa">/teɪk ɪt <strong>ˈiːzi</strong>/ <span style="font-family:inherit;font-size:11px">→ [teɪ.kɪ.ɾiː.zi]</span></div>
+            <div class="listen-row"><button class="listen primary" data-say="Take it easy." data-rate="0.88">▶ 문장 듣기</button><button class="listen" data-say="take it" data-rate="0.82">▶ 연결만 듣기</button><button class="listen" data-say="easy" data-rate="0.85">▶ easy</button></div>
+            <div class="breakdown"><div class="break-chip"><strong>take + it</strong><span>/k/ 다음 모음으로 붙여요</span></div><div class="break-chip"><strong>it + easy</strong><span>/t/를 짧게 튕기는 플랩</span></div><div class="break-chip"><strong>한 호흡</strong><span>단어 경계를 부드럽게</span></div></div>
+          </article>
+          <aside class="record-card" aria-label="녹음 및 비교 패널">
+            <h3>내 목소리로 확인</h3>
+            <p>목표 음성과 내 녹음을 번갈아 들어보세요. 자동 채점 없이, 한 번에 한 가지 소리만 살핍니다.</p>
+            <div class="compare-row"><button class="compare-btn" id="playTarget">목표 음성 <span>▶</span></button><button class="compare-btn" id="playMine" disabled>내 녹음 <span>▶</span></button></div>
+            <div class="record-action"><button class="record-btn" id="recordBtn"><span class="rec-dot"></span><span id="recordLabel">녹음 시작</span></button><span class="record-state" id="recordState" aria-live="polite">준비됐어요</span></div>
+            <div class="record-hint" id="recordHint" aria-live="polite">🎧 /t/가 길게 멈추지 않고, 짧게 튕기는지 들어보세요.</div>
+            <div class="privacy-note"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1 12 3v4c0 3.5-2.2 6-5 8-2.8-2-5-4.5-5-8V3l5-2Z" fill="none" stroke="#c9d889" stroke-width="1.4"/><path d="m4.5 7.8 1.7 1.7 3.5-3.8" fill="none" stroke="#c9d889" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>녹음은 이 브라우저 안에서만 재생되며 서버로 전송되지 않습니다. 마이크 권한이 필요해요.</span></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="plan">
+      <div class="shell">
+        <div class="section-head"><div><div class="eyebrow">MVP brief</div><h2>첫 버전은 좁게,<br>학습 루프는 완결되게.</h2></div><p>핵심 가설은 “기호·소리·실제 발화를 나란히 연결하면 한국인 학습자가 발음 차이를 더 잘 알아차리고 반복한다”입니다.</p></div>
+        <div class="plan-grid">
+          <article class="plan-card"><div class="plan-label">IN THE FIRST RELEASE</div><h3>넣을 것</h3><ul class="plan-list"><li><span class="check">✓</span><span>미국식 영어 기준의 최소대립쌍·IPA 카드로 소리 인지 훈련</span></li><li><span class="check">✓</span><span>단어 → 구 → 문장 단계별 재생과 문장 내 연결 위치 표시</span></li><li><span class="check">✓</span><span>학습자 녹음, 목표 음성과 A/B 듣기, 한 가지 관찰 힌트</span></li><li><span class="check">✓</span><span>짧은 세션(2–5분), 재시도와 완료 기록</span></li></ul></article>
+          <article class="plan-card dark"><div class="plan-label">INTENTIONALLY OUT</div><h3>뒤로 미룰 것</h3><ul class="plan-list"><li><span class="nope">–</span><span>근거가 불충분한 “원어민처럼 / 82점” 식의 확정 판정</span></li><li><span class="nope">–</span><span>처음부터 모든 악센트·전체 IPA 목록을 한 번에 다루기</span></li><li><span class="nope">–</span><span>자유 대화, 긴 커리큘럼, 소셜·리더보드 기능</span></li><li><span class="nope">–</span><span>개인 음성을 서버에 올리는 기능(필요성과 동의부터 검증)</span></li></ul></article>
+        </div>
+        <div class="metric-row"><div class="metric"><b>끝까지 연습했나</b><span>세션 완료율 · 시작 대비 완주 비율</span></div><div class="metric"><b>다시 해봤나</b><span>소리별 재생·녹음 재시도 횟수</span></div><div class="metric"><b>차이를 알아차렸나</b><span>연습 전후 자기 인식 체크 변화</span></div></div>
+        <div class="principle-banner"><div><strong>피드백 원칙: 판단보다 다음 시도에 도움 되는 단서</strong><p>발음 분석은 참고용으로만. 녹음 샘플과 자동 점수는 정답이 아니라 연습 보조로 다룹니다.</p></div><span class="tag">ASSIST, NOT GRADE</span></div>
+      </div>
+    </section>
+  </main>
+  <footer><div class="shell footer-inner"><div><strong>SORI·LAB</strong> — 한국인을 위한 pronunciation-first English</div><div>초기 MVP 콘셉트 · 미국식 영어 기준</div></div></footer>
+  <script>
+    const phrase = 'Take it easy.';
+    let recordedBlob = null;
+    let recorder = null;
+    let chunks = [];
+    let localStream = null;
+    let recordingUrl = null;
+    let recordingStarted = 0;
+
+    function speak(text = phrase, rate = 0.88) {
+      if (!('speechSynthesis' in window)) {
+        setState('이 브라우저에서 음성 재생을 지원하지 않아요.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      utterance.pitch = 1;
+      const voices = window.speechSynthesis.getVoices();
+      const usVoice = voices.find(v => /^en-US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+      if (usVoice) utterance.voice = usVoice;
+      utterance.onstart = () => setState('목표 음성 재생 중');
+      utterance.onend = () => setState(recordedBlob ? '비교할 준비가 됐어요' : '목표 음성 재생 완료');
+      utterance.onerror = () => setState('음성 재생을 시작하지 못했어요.');
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function setState(text) { document.getElementById('recordState').textContent = text; }
+    document.querySelectorAll('[data-say]').forEach(button => {
+      button.addEventListener('click', () => speak(button.dataset.say, Number(button.dataset.rate || .88)));
+    });
+    document.getElementById('playTarget').addEventListener('click', () => speak());
+    document.getElementById('playMine').addEventListener('click', () => {
+      if (!recordingUrl) return;
+      const audio = new Audio(recordingUrl);
+      audio.play().then(() => setState('내 녹음 재생 중')).catch(() => setState('녹음을 재생하지 못했어요.'));
+      audio.addEventListener('ended', () => setState('비교할 준비가 됐어요'), { once: true });
+    });
+
+    const recordBtn = document.getElementById('recordBtn');
+    recordBtn.addEventListener('click', async () => {
+      if (recorder && recorder.state === 'recording') {
+        recorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        setState('이 브라우저에서는 녹음을 지원하지 않아요.');
+        return;
+      }
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        recorder = new MediaRecorder(localStream);
+        recorder.ondataavailable = event => { if (event.data && event.data.size) chunks.push(event.data); };
+        recorder.onstop = () => {
+          recordedBlob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+          recordingUrl = URL.createObjectURL(recordedBlob);
+          document.getElementById('playMine').disabled = false;
+          document.getElementById('recordLabel').textContent = '다시 녹음';
+          document.getElementById('recordBtn').classList.remove('recording');
+          document.getElementById('recordState').textContent = `녹음 완료 · ${Math.max(1, Math.round((Date.now() - recordingStarted) / 1000))}초`;
+          document.getElementById('recordHint').textContent = '이제 목표 음성과 내 녹음을 번갈아 들어보고, 한 가지 차이만 골라보세요.';
+          localStream.getTracks().forEach(track => track.stop());
+          localStream = null;
+        };
+        recordingStarted = Date.now();
+        recorder.start();
+        document.getElementById('recordLabel').textContent = '녹음 멈추기';
+        document.getElementById('recordBtn').classList.add('recording');
+        setState('녹음 중 · 문장을 말해보세요');
+      } catch (error) {
+        setState(error && error.name === 'NotAllowedError' ? '마이크 권한을 허용하면 녹음할 수 있어요.' : '마이크를 사용할 수 없어요.');
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (localStream) localStream.getTracks().forEach(track => track.stop());
+      if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+    });
+  </script>
+</body>
+</html>
