@@ -228,8 +228,8 @@
             <div class="lesson-title">오늘의 문장</div>
             <div class="phrase" aria-label="Take it easy"><span>take</span><span class="linked">it</span><span>easy</span></div>
             <div class="ipa">/teɪk ɪt <strong>ˈiːzi</strong>/ <span style="font-family:inherit;font-size:11px">→ [teɪ.kɪ.ɾiː.zi]</span></div>
-            <div class="listen-row"><button class="listen primary" data-say="Take it easy." data-rate="0.88">▶ 문장 듣기</button><button class="listen" data-say="take it" data-rate="0.82">▶ 연결만 듣기</button><button class="listen" data-say="easy" data-rate="0.85">▶ easy</button></div>
-            <p style="margin:-10px 0 18px;color:#737970;font-size:11px;line-height:1.6">데모 음성은 브라우저의 합성 음성이며 기기별로 다를 수 있어요. 실제 원어민 녹음은 정식 MVP에서 확보할 예정입니다.</p>
+            <div class="listen-row"><button class="listen primary" data-audio="phrase.mp3">▶ 문장 듣기</button><button class="listen" data-audio="link.mp3">▶ 연결만 듣기</button><button class="listen" data-audio="easy.mp3">▶ easy</button></div>
+            <p style="margin:-10px 0 18px;color:#737970;font-size:11px;line-height:1.6">데모 음성은 미국식 AI 합성 음성입니다. 실제 원어민 녹음은 정식 MVP에서 확보할 예정입니다.</p>
             <div class="breakdown"><div class="break-chip"><strong>take + it</strong><span>/k/ 다음 모음으로 붙여요</span></div><div class="break-chip"><strong>it + easy</strong><span>/t/를 짧게 튕기는 플랩</span></div><div class="break-chip"><strong>한 호흡</strong><span>단어 경계를 부드럽게</span></div></div>
           </article>
           <aside class="record-card" aria-label="녹음 및 비교 패널">
@@ -258,7 +258,7 @@
   </main>
   <footer><div class="shell footer-inner"><div><strong>SORI·LAB</strong> — 한국인을 위한 pronunciation-first English</div><div>초기 MVP 콘셉트 · 미국식 영어 기준</div></div></footer>
   <script>
-    const phrase = 'Take it easy.';
+    let targetAudio = null;
     let recordedBlob = null;
     let recorder = null;
     let chunks = [];
@@ -266,28 +266,16 @@
     let recordingUrl = null;
     let recordingStarted = 0;
 
-    function speak(text = phrase, rate = 0.88) {
-      if (!('speechSynthesis' in window)) {
-        setState('이 브라우저에서 음성 재생을 지원하지 않아요.');
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = rate;
-      utterance.pitch = 1;
-      const voices = window.speechSynthesis.getVoices();
-      const usVoice = voices.find(v => /^en-US/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-      if (usVoice) utterance.voice = usVoice;
-      utterance.onstart = () => setState('목표 음성 재생 중');
-      utterance.onend = () => setState(recordedBlob ? '비교할 준비가 됐어요' : '목표 음성 재생 완료');
-      utterance.onerror = () => setState('음성 재생을 시작하지 못했어요.');
-      window.speechSynthesis.speak(utterance);
+    function speak(file = 'phrase.mp3') {
+      if (targetAudio) { targetAudio.pause(); targetAudio.currentTime = 0; }
+      targetAudio = new Audio(file);
+      targetAudio.addEventListener('ended', () => setState(recordedBlob ? '비교할 준비가 됐어요' : '목표 음성 재생 완료'), { once: true });
+      targetAudio.play().then(() => setState('목표 음성 재생 중')).catch(() => setState('음성 재생을 시작하지 못했어요.'));
     }
 
     function setState(text) { document.getElementById('recordState').textContent = text; }
-    document.querySelectorAll('[data-say]').forEach(button => {
-      button.addEventListener('click', () => speak(button.dataset.say, Number(button.dataset.rate || .88)));
+    document.querySelectorAll('[data-audio]').forEach(button => {
+      button.addEventListener('click', () => speak(button.dataset.audio));
     });
     document.getElementById('playTarget').addEventListener('click', () => speak());
     document.getElementById('playMine').addEventListener('click', () => {
